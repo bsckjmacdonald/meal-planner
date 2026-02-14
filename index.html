@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MacDonald Family Meal Planner</title>
+<style>
+  :root {
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-200: #bbf7d0;
+    --green-500: #22c55e; --green-600: #16a34a; --green-700: #15803d; --green-800: #166534;
+    --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-500: #f59e0b; --amber-600: #d97706;
+    --blue-50: #eff6ff; --blue-100: #dbeafe; --blue-500: #3b82f6; --blue-600: #2563eb; --blue-700: #1d4ed8;
+    --red-50: #fef2f2; --red-500: #ef4444; --red-600: #dc2626;
+    --slate-50: #f8fafc; --slate-100: #f1f5f9; --slate-200: #e2e8f0; --slate-300: #cbd5e1;
+    --slate-400: #94a3b8; --slate-500: #64748b; --slate-600: #475569; --slate-700: #334155; --slate-800: #1e293b; --slate-900: #0f172a;
+    --purple-50: #faf5ff; --purple-500: #a855f7; --purple-600: #9333ea;
+    --orange-50: #fff7ed; --orange-500: #f97316;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--slate-50); color: var(--slate-800); line-height: 1.6; }
+
+  .app-header { background: linear-gradient(135deg, var(--green-700), var(--green-600)); color: white; padding: 24px 32px; box-shadow: var(--shadow-md); }
+  .app-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .app-header p { opacity: 0.9; font-size: 15px; }
+  .header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .month-selector { display: flex; align-items: center; gap: 8px; }
+  .month-selector select { padding: 8px 12px; border-radius: 8px; border: none; font-size: 14px; background: rgba(255,255,255,0.2); color: white; cursor: pointer; }
+  .month-selector select option { color: var(--slate-800); background: white; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--slate-200); padding: 4px; border-radius: 12px; }
+  .tab { padding: 10px 20px; border: none; background: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--slate-600); transition: all 0.2s; }
+  .tab.active { background: white; color: var(--green-700); box-shadow: var(--shadow); }
+  .tab:hover:not(.active) { color: var(--slate-800); }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 24px; }
+  .day-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; min-height: 200px; transition: box-shadow 0.2s; }
+  .day-card:hover { box-shadow: var(--shadow-md); }
+  .day-card-header { padding: 10px 14px; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid var(--green-200); color: var(--green-800); background: var(--green-50); }
+  .day-card-body { padding: 10px; }
+  .meal-slot { padding: 8px; margin-bottom: 6px; border-radius: 8px; border: 1px dashed var(--slate-200); min-height: 44px; cursor: pointer; transition: all 0.2s; font-size: 13px; }
+  .meal-slot:hover { border-color: var(--green-500); background: var(--green-50); }
+  .meal-slot.filled { border-style: solid; border-color: var(--green-200); background: var(--green-50); }
+  .meal-slot-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--slate-400); margin-bottom: 2px; }
+  .meal-slot-name { font-weight: 500; color: var(--slate-700); font-size: 13px; }
+  .meal-slot-tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-top: 3px; }
+  .tag-fish { background: var(--blue-50); color: var(--blue-600); }
+  .tag-vegetarian { background: var(--green-50); color: var(--green-600); }
+  .tag-protein { background: var(--amber-50); color: var(--amber-600); }
+  .tag-new { background: var(--purple-50); color: var(--purple-600); }
+  .remove-meal { float: right; background: none; border: none; color: var(--slate-400); cursor: pointer; font-size: 14px; padding: 0 2px; }
+  .remove-meal:hover { color: var(--red-500); }
+
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .modal { background: white; border-radius: 16px; width: 90%; max-width: 700px; max-height: 80vh; overflow: hidden; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--slate-200); }
+  .modal-header h3 { font-size: 18px; margin-bottom: 12px; }
+  .modal-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-btn { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--slate-200); background: white; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+  .filter-btn.active { background: var(--green-600); color: white; border-color: var(--green-600); }
+  .filter-btn:hover:not(.active) { border-color: var(--green-500); }
+  .search-input { width: 100%; padding: 10px 14px; border: 1px solid var(--slate-200); border-radius: 8px; font-size: 14px; outline: none; }
+  .search-input:focus { border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(34,197,94,0.1); }
+  .modal-body { overflow-y: auto; padding: 12px; flex: 1; }
+  .recipe-option { padding: 12px; border-radius: 8px; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; margin-bottom: 4px; }
+  .recipe-option:hover { background: var(--green-50); border-color: var(--green-200); }
+  .recipe-option-name { font-weight: 500; font-size: 14px; }
+  .recipe-option-meta { font-size: 12px; color: var(--slate-500); margin-top: 2px; }
+  .recipe-option-tags { display: flex; gap: 4px; margin-top: 4px; }
+  .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: var(--slate-400); }
+  .modal-close:hover { color: var(--slate-700); }
+
+  .shopping-section { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .shopping-category { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; margin-bottom: 12px; }
+  .shopping-category h4 { font-size: 14px; color: var(--green-700); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .shopping-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--slate-100); }
+  .shopping-item:last-child { border-bottom: none; }
+  .shopping-item input[type="checkbox"] { accent-color: var(--green-600); width: 16px; height: 16px; }
+  .shopping-item.checked label { text-decoration: line-through; color: var(--slate-400); }
+  .shopping-item label { cursor: pointer; flex: 1; }
+  .shopping-item .qty { color: var(--slate-500); font-size: 12px; white-space: nowrap; }
+  .shopping-item .from-meals { color: var(--slate-400); font-size: 11px; font-style: italic; display: block; margin-top: 1px; }
+
+  .actions-bar { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+  .btn { padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--green-600); color: white; }
+  .btn-primary:hover { background: var(--green-700); }
+  .btn-secondary { background: white; color: var(--slate-700); border: 1px solid var(--slate-200); }
+  .btn-secondary:hover { border-color: var(--slate-300); background: var(--slate-50); }
+  .btn-danger { background: var(--red-50); color: var(--red-600); border: 1px solid transparent; }
+  .btn-danger:hover { background: var(--red-500); color: white; }
+
+  .seasonal-banner { background: linear-gradient(135deg, var(--amber-50), var(--green-50)); border: 1px solid var(--amber-100); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; }
+  .seasonal-banner h3 { font-size: 15px; color: var(--green-800); margin-bottom: 8px; }
+  .seasonal-produce { display: flex; flex-wrap: wrap; gap: 6px; }
+  .produce-chip { background: white; padding: 4px 10px; border-radius: 16px; font-size: 12px; border: 1px solid var(--green-200); color: var(--green-700); }
+
+  .nutrition-bar { background: linear-gradient(135deg, var(--blue-50), var(--purple-50)); border: 1px solid var(--blue-100); border-radius: var(--radius); padding: 14px 20px; margin-bottom: 20px; display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+  .nutrition-stat { text-align: center; }
+  .nutrition-stat .num { font-size: 22px; font-weight: 700; color: var(--blue-700); }
+  .nutrition-stat .label { font-size: 11px; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .recent-meals { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; margin-bottom: 16px; }
+  .recent-meals h4 { font-size: 14px; color: var(--slate-600); margin-bottom: 8px; }
+  .recent-item { font-size: 13px; color: var(--slate-500); padding: 3px 0; }
+
+  .prefs-panel { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 16px; }
+  .prefs-panel h4 { font-size: 15px; color: var(--slate-700); margin-bottom: 12px; }
+  .pref-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100); }
+  .pref-row:last-child { border-bottom: none; }
+  .pref-label { font-size: 13px; color: var(--slate-600); }
+  .pref-control select, .pref-control input { padding: 6px 10px; border: 1px solid var(--slate-200); border-radius: 6px; font-size: 13px; }
+  .toggle { width: 40px; height: 22px; background: var(--slate-300); border-radius: 11px; cursor: pointer; position: relative; transition: background 0.2s; border: none; }
+  .toggle.on { background: var(--green-500); }
+  .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: white; border-radius: 50%; transition: transform 0.2s; }
+  .toggle.on::after { transform: translateX(18px); }
+
+  .main-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+  .main-content { min-width: 0; }
+
+  .empty-state { text-align: center; padding: 40px; color: var(--slate-400); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+  .print-btn { margin-left: auto; }
+
+  @media (max-width: 1200px) { .main-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .week-grid { grid-template-columns: repeat(2, 1fr); } .shopping-section { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .week-grid { grid-template-columns: 1fr; } }
+  @media print {
+    .app-header, .tabs, .actions-bar, .remove-meal, .btn, .sidebar, .no-print { display: none !important; }
+    .main-layout { grid-template-columns: 1fr !important; }
+    .shopping-item input[type="checkbox"] { appearance: none; width: 14px; height: 14px; border: 1.5px solid #333; border-radius: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================================
+//  INGREDIENT HELPER: { qty, unit, name } or shorthand "qty unit name"
+//  q() creates an ingredient object; ingredients[] uses these
+// ============================================================
+function q(qty, unit, name) { return { qty, unit, name }; }
+
+// ============================================================
+//  DATA: Family recipes from Google Sheet + new recommendations
+//  All quantities scaled for 2 servings unless noted otherwise
+// ============================================================
+const FAMILY_RECIPES = [
+  { id: 1, name: "Chili Mac", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 35, servings: 2, link: "https://photos.app.goo.gl/LnSgDZLfpua72dqs9",
+    ingredients: [q(8,"oz","elbow macaroni"), q(0.5,"lb","ground beef"), q(1,"medium","onion"), q(1,"","green pepper"), q(2,"cloves","garlic"), q(1,"can (15 oz)","tomato sauce"), q(1,"can (14 oz)","diced tomatoes"), q(1,"tbsp","chili powder"), q(1,"tsp","cumin"), q(1,"cup","shredded cheddar cheese")] },
+  { id: 2, name: "Paprika Beef", category: "meat", tags: ["comfort", "protein"], prepTime: 45, servings: 2,
+    ingredients: [q(0.75,"lb","beef sirloin"), q(2,"tbsp","paprika"), q(1,"medium","onion"), q(2,"cloves","garlic"), q(0.5,"cup","sour cream"), q(8,"oz","egg noodles"), q(1,"","bell pepper"), q(2,"tbsp","olive oil"), q(1,"cup","beef broth")] },
+  { id: 3, name: "Quiche", category: "vegetarian", tags: ["protein", "brunch"], prepTime: 50, servings: 4,
+    ingredients: [q(1,"","pie crust"), q(4,"large","eggs"), q(1,"cup","heavy cream"), q(1,"cup","shredded gruyere cheese"), q(2,"cups","fresh spinach"), q(1,"small","onion"), q(0.25,"tsp","nutmeg"), q("","","salt and pepper")] },
+  { id: 4, name: "Stir Fry", category: "vegetarian", tags: ["quick", "healthy"], prepTime: 25, servings: 2,
+    ingredients: [q(14,"oz","extra-firm tofu"), q(2,"cups","broccoli florets"), q(1,"","bell pepper"), q(1,"cup","snap peas"), q(3,"tbsp","soy sauce"), q(1,"tbsp","sesame oil"), q(1,"tbsp","fresh ginger, minced"), q(2,"cloves","garlic"), q(1,"cup","rice"), q(1,"tsp","cornstarch")] },
+  { id: 5, name: "African Stew", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 40, servings: 4, link: "https://photos.app.goo.gl/mAwcKheyUWyAPZqH7",
+    ingredients: [q(2,"medium","sweet potatoes, cubed"), q(1,"can (15 oz)","chickpeas"), q(0.33,"cup","peanut butter"), q(1,"can (14 oz)","diced tomatoes"), q(1,"medium","onion"), q(3,"cloves","garlic"), q(1,"tbsp","fresh ginger, minced"), q(3,"cups","fresh spinach"), q(1,"tsp","cumin"), q(0.5,"tsp","coriander"), q(0.25,"tsp","cayenne"), q(2,"cups","vegetable broth"), q(1.5,"cups","rice")] },
+  { id: 6, name: "Veggie Burritos", category: "vegetarian", tags: ["quick", "protein"], prepTime: 25, servings: 2,
+    ingredients: [q(4,"large","flour tortillas"), q(1,"can (15 oz)","black beans"), q(1,"cup","rice"), q(1,"","bell pepper"), q(0.5,"medium","onion"), q(1,"","avocado"), q(0.5,"cup","salsa"), q(0.5,"cup","shredded cheddar cheese"), q(0.25,"cup","sour cream"), q(0.5,"tsp","cumin")] },
+  { id: 7, name: "Salmon Burritos", category: "fish", tags: ["protein", "omega-3"], prepTime: 30, servings: 2, link: "https://photos.app.goo.gl/9xzPx8j2pDNBjRKz5",
+    ingredients: [q(2,"fillets (6 oz each)","salmon"), q(4,"large","flour tortillas"), q(1,"cup","rice"), q(1,"","avocado"), q(1,"cup","cabbage slaw"), q(1,"","lime"), q(2,"tbsp","fresh cilantro"), q(2,"tbsp","chipotle mayo"), q(1,"can (15 oz)","black beans")] },
+  { id: 8, name: "Fajitas", category: "vegetarian", tags: ["quick", "fun"], prepTime: 25, servings: 2,
+    ingredients: [q(2,"","bell peppers, sliced"), q(1,"large","onion, sliced"), q(8,"oz","mushrooms, sliced"), q(4,"","flour tortillas"), q(1,"packet","fajita seasoning"), q(1,"","lime"), q(0.25,"cup","sour cream"), q(0.5,"cup","guacamole"), q(0.5,"cup","salsa"), q(0.5,"cup","shredded cheese")] },
+  { id: 9, name: "Costa Rican Breakfast", category: "vegetarian", tags: ["brunch", "protein"], prepTime: 30, servings: 2, link: "https://photos.app.goo.gl/XFAbYGddERHjRAgZ9",
+    ingredients: [q(1,"can (15 oz)","black beans"), q(1,"cup","rice"), q(4,"large","eggs"), q(2,"","ripe plantains"), q(2,"tbsp","salsa lizano"), q(0.5,"medium","onion"), q(1,"","bell pepper"), q(2,"tbsp","fresh cilantro"), q(0.25,"cup","sour cream")] },
+  { id: 10, name: "Jerk Tempeh", category: "vegetarian", tags: ["protein", "bold"], prepTime: 35, servings: 2, link: "https://grillsville.appspot.com/recipe/93016",
+    ingredients: [q(8,"oz","tempeh"), q(0.5,"tsp","allspice"), q(1,"tsp","dried thyme"), q(1,"","scotch bonnet pepper"), q(3,"","scallions"), q(3,"cloves","garlic"), q(1,"tbsp","fresh ginger, minced"), q(2,"tbsp","soy sauce"), q(1,"","lime, juiced"), q(1,"tbsp","brown sugar"), q(1,"cup","rice"), q(2,"","ripe plantains"), q(1,"tbsp","coconut oil")] },
+  { id: 11, name: "Spaghetti Squash", category: "vegetarian", tags: ["low-carb", "healthy"], prepTime: 45, servings: 2,
+    ingredients: [q(1,"medium","spaghetti squash"), q(1,"cup","marinara sauce"), q(2,"cloves","garlic"), q(2,"tbsp","olive oil"), q(0.25,"cup","grated parmesan"), q(2,"tbsp","fresh basil"), q(0.5,"medium","onion"), q(4,"oz","mushrooms, sliced"), q(1,"tsp","Italian seasoning")] },
+  { id: 12, name: "Tilapia with Rice Pilaf", category: "fish", tags: ["protein", "light"], prepTime: 30, servings: 2,
+    ingredients: [q(2,"fillets (6 oz each)","tilapia"), q(1,"cup","rice"), q(1,"","lemon"), q(2,"tbsp","butter"), q(2,"cloves","garlic"), q(2,"tbsp","fresh parsley"), q(0.5,"medium","onion"), q(1,"cup","chicken broth"), q(2,"tbsp","sliced almonds"), q(1,"tbsp","olive oil")] },
+  { id: 13, name: "Mini Pizzas", category: "vegetarian", tags: ["fun", "quick"], prepTime: 25, servings: 2,
+    ingredients: [q(2,"","naan breads or pizza dough"), q(0.5,"cup","pizza sauce"), q(1,"cup","shredded mozzarella"), q(1,"","bell pepper, diced"), q(4,"oz","mushrooms, sliced"), q(0.25,"cup","sliced olives"), q(0.25,"","onion, diced"), q(4,"leaves","fresh basil"), q(1,"tbsp","olive oil")] },
+  { id: 14, name: "Pad Thai", category: "vegetarian", tags: ["protein", "bold"], prepTime: 30, servings: 2,
+    ingredients: [q(8,"oz","rice noodles"), q(8,"oz","extra-firm tofu"), q(1,"cup","bean sprouts"), q(0.25,"cup","crushed peanuts"), q(3,"","scallions"), q(1,"","lime"), q(2,"tbsp","tamarind paste"), q(1,"tbsp","fish sauce"), q(2,"large","eggs"), q(2,"cloves","garlic")] },
+  { id: 15, name: "Curry (Yellow/Green/Coconut)", category: "vegetarian", tags: ["comfort", "bold"], prepTime: 35, servings: 2,
+    ingredients: [q(2,"tbsp","curry paste"), q(1,"can (13.5 oz)","coconut milk"), q(8,"oz","extra-firm tofu"), q(1,"medium","sweet potato, cubed"), q(1,"","bell pepper"), q(0.5,"medium","onion"), q(4,"leaves","fresh basil"), q(1,"cup","rice"), q(1,"","lime"), q(1,"tsp","fresh ginger, minced")] },
+  { id: 16, name: "Coconut Breaded Chicken", category: "meat", tags: ["protein", "comfort"], prepTime: 35, servings: 2,
+    ingredients: [q(2,"","chicken breasts (6 oz each)"), q(0.5,"cup","shredded coconut"), q(0.5,"cup","panko breadcrumbs"), q(2,"large","eggs"), q(0.25,"cup","flour"), q(1,"","lime"), q(3,"tbsp","sweet chili sauce"), q(1,"cup","rice"), q(6,"oz","green beans")] },
+  { id: 17, name: "Veggie Fried Rice", category: "vegetarian", tags: ["quick", "healthy"], prepTime: 20, servings: 2,
+    ingredients: [q(2,"cups","cooked rice"), q(2,"large","eggs"), q(2,"tbsp","soy sauce"), q(1,"tsp","sesame oil"), q(1,"medium","carrot, diced"), q(0.5,"cup","frozen peas"), q(3,"","scallions"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(6,"oz","extra-firm tofu")] },
+  { id: 18, name: "Ham and Mashed Potatoes", category: "meat", tags: ["comfort", "protein"], prepTime: 40, servings: 2,
+    ingredients: [q(12,"oz","ham steak"), q(1.5,"lbs","potatoes"), q(3,"tbsp","butter"), q(0.25,"cup","milk"), q(2,"cloves","garlic"), q(6,"oz","green beans"), q(1,"sprig","fresh rosemary"), q("","","salt and pepper")] },
+  { id: 19, name: "Fish Tacos", category: "fish", tags: ["quick", "protein"], prepTime: 25, servings: 2,
+    ingredients: [q(12,"oz","white fish fillets"), q(8,"small","corn tortillas"), q(1,"cup","cabbage slaw"), q(1,"","avocado"), q(1,"","lime"), q(2,"tbsp","fresh cilantro"), q(2,"tbsp","chipotle mayo"), q(0.5,"tsp","cumin"), q(0.25,"","onion, diced")] },
+  { id: 20, name: "BBQ", category: "meat", tags: ["fun", "protein"], prepTime: 45, servings: 4,
+    ingredients: [q(4,"","veggie burgers or chicken pieces"), q(4,"","buns"), q(4,"ears","corn on the cob"), q(2,"cups","coleslaw"), q(0.5,"cup","bbq sauce"), q(0.25,"cup","pickles"), q(1,"","onion, sliced"), q(1,"large","tomato, sliced"), q(1,"lb","potato salad")] },
+  { id: 21, name: "Curly Pasta with Tempeh & Mushrooms", category: "vegetarian", tags: ["protein", "comfort"], prepTime: 30, servings: 2,
+    ingredients: [q(8,"oz","fusilli pasta"), q(8,"oz","tempeh, cubed"), q(8,"oz","mushrooms, sliced"), q(3,"cloves","garlic"), q(2,"tbsp","olive oil"), q(0.25,"cup","grated parmesan"), q(2,"cups","fresh spinach"), q(0.5,"","lemon, juiced"), q(0.25,"tsp","red pepper flakes")] },
+  { id: 22, name: "Baked Potatoes", category: "vegetarian", tags: ["comfort", "easy"], prepTime: 60, servings: 2,
+    ingredients: [q(2,"large","russet potatoes"), q(2,"tbsp","butter"), q(0.25,"cup","sour cream"), q(0.5,"cup","shredded cheddar cheese"), q(1,"cup","broccoli florets"), q(2,"tbsp","chopped chives"), q("","","salt and pepper")] },
+  { id: 23, name: "Lasagne with Spinach", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 60, servings: 4,
+    ingredients: [q(9,"sheets","lasagna noodles"), q(15,"oz","ricotta cheese"), q(2,"cups","shredded mozzarella"), q(0.5,"cup","grated parmesan"), q(10,"oz","frozen spinach, thawed"), q(2,"cups","marinara sauce"), q(3,"cloves","garlic"), q(1,"large","egg"), q(4,"leaves","fresh basil"), q(0.5,"medium","onion")] },
+  { id: 24, name: "Soup", category: "vegetarian", tags: ["comfort", "healthy"], prepTime: 40, servings: 4,
+    ingredients: [q(4,"cups","vegetable broth"), q(2,"medium","carrots, diced"), q(2,"stalks","celery, diced"), q(1,"medium","onion"), q(2,"medium","potatoes, cubed"), q(3,"cloves","garlic"), q(1,"can (14 oz)","diced tomatoes"), q(1,"can (15 oz)","white beans"), q(2,"cups","kale, chopped"), q(1,"tsp","Italian seasoning")] },
+  { id: 25, name: "Veggie Burgers", category: "vegetarian", tags: ["fun", "protein"], prepTime: 30, servings: 2,
+    ingredients: [q(2,"","veggie burger patties"), q(2,"","buns"), q(2,"leaves","lettuce"), q(2,"slices","tomato"), q(2,"slices","onion"), q(4,"","pickle slices"), q(0.5,"","avocado"), q(6,"oz","sweet potato fries"), q("","","ketchup")] },
+  { id: 26, name: "Skinny Lasagna Skillet", category: "vegetarian", tags: ["quick", "healthy"], prepTime: 25, servings: 2, link: "https://healthyfitnessmeals.com/skinny-lasagna-skillet/",
+    ingredients: [q(6,"oz","bowtie pasta"), q(0.5,"lb","lean ground turkey or beef"), q(1,"cup","marinara sauce"), q(0.5,"cup","ricotta cheese"), q(0.5,"cup","shredded mozzarella"), q(2,"cups","fresh spinach"), q(1,"tsp","Italian seasoning"), q(2,"cloves","garlic"), q("","","salt and pepper")] },
+  { id: 27, name: "Ramdon", category: "meat", tags: ["bold", "comfort"], prepTime: 30, servings: 2, link: "https://foodisafourletterword.com/recipe/ram-don-recipe-from-parasite-movie-aka-jjapaguri-with-steak/",
+    ingredients: [q(1,"packet","Chapagetti instant noodles"), q(1,"packet","Neoguri instant noodles"), q(8,"oz","sirloin steak"), q(1,"tbsp","olive oil"), q(2,"","scallions"), q(1,"tsp","sesame oil"), q(1,"tbsp","gochujang (optional)")] },
+  { id: 28, name: "Chicken Katsu", category: "meat", tags: ["protein", "comfort"], prepTime: 35, servings: 2, link: "https://photos.app.goo.gl/ruRyGEXFTdBCobJz6",
+    ingredients: [q(2,"","chicken breasts (6 oz each)"), q(1,"cup","panko breadcrumbs"), q(2,"large","eggs"), q(0.25,"cup","flour"), q(0.25,"cup","tonkatsu sauce"), q(1,"cup","rice"), q(2,"cups","shredded cabbage"), q(0.5,"","lemon")] },
+  { id: 29, name: "Cauliflower Fried Rice with Shrimp", category: "fish", tags: ["low-carb", "protein"], prepTime: 25, servings: 2,
+    ingredients: [q(12,"oz","riced cauliflower"), q(8,"oz","shrimp, peeled"), q(2,"large","eggs"), q(2,"tbsp","soy sauce"), q(1,"tsp","sesame oil"), q(0.5,"cup","frozen peas"), q(1,"medium","carrot, diced"), q(2,"","scallions"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced")] },
+  { id: 30, name: "Orange Tempeh & Vegetable Stir-Fry", category: "vegetarian", tags: ["protein", "healthy"], prepTime: 30, servings: 2,
+    ingredients: [q(8,"oz","tempeh, cubed"), q(0.5,"cup","orange juice"), q(2,"tbsp","soy sauce"), q(2,"cups","broccoli florets"), q(1,"medium","carrot, sliced"), q(1,"cup","snap peas"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(1,"cup","rice"), q(1,"tbsp","sesame seeds")] },
+  { id: 31, name: "Spicy Tofu with Broccolini & Cashews", category: "vegetarian", tags: ["protein", "bold"], prepTime: 30, servings: 2,
+    ingredients: [q(14,"oz","extra-firm tofu"), q(1,"bunch","broccolini"), q(0.33,"cup","roasted cashews"), q(2,"tbsp","soy sauce"), q(1,"tbsp","sriracha"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(1,"cup","rice"), q(1,"tsp","sesame oil"), q(2,"","scallions")] },
+  { id: 32, name: "BBQ Pulled Chicken", category: "meat", tags: ["comfort", "protein"], prepTime: 30, servings: 2,
+    ingredients: [q(12,"oz","chicken breast"), q(0.75,"cup","bbq sauce"), q(2,"cups","coleslaw mix"), q(2,"","buns"), q(4,"","pickle slices"), q(0.25,"","onion, sliced"), q(1,"tbsp","apple cider vinegar")] },
+  { id: 33, name: "Butternut Squash Soup", category: "vegetarian", tags: ["comfort", "healthy"], prepTime: 40, servings: 4, link: "https://cookieandkate.com/roasted-butternut-squash-soup/",
+    ingredients: [q(1,"large (3 lbs)","butternut squash"), q(3,"tbsp","olive oil"), q(1,"medium","onion"), q(4,"cloves","garlic"), q(1,"tbsp","maple syrup"), q(4,"cups","vegetable broth"), q(0.5,"cup","coconut milk"), q(1,"tbsp","fresh sage"), q(0.25,"tsp","nutmeg"), q("","","salt and pepper"), q(2,"tbsp","pepitas")] },
+  { id: 34, name: "Farro and Walnuts", category: "vegetarian", tags: ["protein", "healthy"], prepTime: 35, servings: 2, link: "https://photos.app.goo.gl/CLvJpVLz525FRvyh8",
+    ingredients: [q(1,"cup","farro"), q(0.5,"cup","walnuts, toasted"), q(0.33,"cup","dried cranberries"), q(2,"cups","arugula"), q(0.25,"cup","crumbled feta cheese"), q(2,"tbsp","olive oil"), q(0.5,"","lemon, juiced"), q(1,"tsp","dijon mustard"), q(1,"tsp","maple syrup")] },
+  { id: 35, name: "Orzo and Gorgonzola", category: "vegetarian", tags: ["comfort", "quick"], prepTime: 25, servings: 2, link: "https://www.foodandwine.com/recipes/orzo-with-tomatoes-basil-and-gorgonzola",
+    ingredients: [q(8,"oz","orzo pasta"), q(3,"oz","gorgonzola cheese, crumbled"), q(1,"cup","cherry tomatoes, halved"), q(4,"leaves","fresh basil"), q(2,"tbsp","pine nuts, toasted"), q(2,"tbsp","olive oil"), q(2,"cloves","garlic"), q(2,"cups","fresh spinach"), q(0.5,"","lemon, juiced")] },
+  { id: 36, name: "Eggplant Tagine", category: "vegetarian", tags: ["bold", "healthy"], prepTime: 45, servings: 2,
+    ingredients: [q(1,"large","eggplant, cubed"), q(1,"can (15 oz)","chickpeas"), q(1,"can (14 oz)","diced tomatoes"), q(1,"medium","onion"), q(3,"cloves","garlic"), q(1,"tsp","cumin"), q(0.5,"tsp","cinnamon"), q(1,"cup","couscous"), q(2,"tbsp","fresh cilantro"), q(0.5,"","lemon")] },
+  { id: 37, name: "Ratatouille", category: "vegetarian", tags: ["healthy", "comfort"], prepTime: 50, servings: 4, link: "https://photos.app.goo.gl/7eScMMaCXrhtLns37",
+    ingredients: [q(1,"medium","eggplant, sliced"), q(2,"medium","zucchini, sliced"), q(1,"medium","yellow squash, sliced"), q(1,"","bell pepper, diced"), q(3,"medium","tomatoes, sliced"), q(1,"medium","onion"), q(4,"cloves","garlic"), q(4,"leaves","fresh basil"), q(2,"sprigs","fresh thyme"), q(3,"tbsp","olive oil")] },
+  { id: 38, name: "Pumpkin Bread", category: "vegetarian", tags: ["baking"], prepTime: 60, servings: 8,
+    ingredients: [q(1,"can (15 oz)","pumpkin puree"), q(2,"cups","flour"), q(0.75,"cup","sugar"), q(0.5,"cup","brown sugar"), q(2,"large","eggs"), q(0.5,"cup","vegetable oil"), q(1,"tsp","vanilla extract"), q(1,"tsp","baking soda"), q(1.5,"tsp","cinnamon"), q(0.5,"tsp","nutmeg"), q(0.25,"tsp","ground cloves"), q(0.5,"tsp","salt")] },
+  { id: 39, name: "Crepes", category: "vegetarian", tags: ["brunch", "fun"], prepTime: 25, servings: 2, link: "https://photos.app.goo.gl/KD1RYLjJVnBgNGmD6",
+    ingredients: [q(1,"cup","flour"), q(2,"large","eggs"), q(1,"cup","milk"), q(2,"tbsp","melted butter"), q(1,"tbsp","sugar"), q(0.5,"tsp","vanilla extract"), q(1,"cup","mixed berries"), q(3,"tbsp","nutella"), q("","","whipped cream")] },
+  { id: 40, name: "Pesto Linguine with Roasted Veggies", category: "vegetarian", tags: ["comfort", "healthy"], prepTime: 35, servings: 2, link: "https://thecafesucrefarine.com/better-starbucks-pumpkin-bread/",
+    ingredients: [q(8,"oz","linguine"), q(0.33,"cup","pesto"), q(1,"medium","zucchini, sliced"), q(1,"cup","cherry tomatoes, halved"), q(1,"","bell pepper, sliced"), q(0.5,"medium","onion"), q(0.25,"cup","grated parmesan"), q(2,"tbsp","pine nuts, toasted"), q(2,"tbsp","olive oil"), q(2,"cloves","garlic")] },
+  { id: 41, name: "Sloppy Joes", category: "meat", tags: ["comfort", "quick"], prepTime: 25, servings: 2,
+    ingredients: [q(0.75,"lb","ground beef or plant-based"), q(0.5,"medium","onion"), q(1,"","bell pepper, diced"), q(1,"cup","tomato sauce"), q(1,"tbsp","brown sugar"), q(1,"tsp","yellow mustard"), q(1,"tsp","worcestershire sauce"), q(2,"","buns")] },
+  { id: 42, name: "Butternut Squash Lasagna", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 60, servings: 4, link: "https://www.yummly.com/recipe/Vegetable-Lasagna-Bake-9011351",
+    ingredients: [q(1,"medium","butternut squash, sliced"), q(9,"sheets","lasagna noodles"), q(15,"oz","ricotta cheese"), q(2,"cups","shredded mozzarella"), q(6,"leaves","fresh sage"), q(3,"cloves","garlic"), q(0.25,"tsp","nutmeg"), q(0.5,"cup","grated parmesan"), q(3,"cups","fresh spinach")] },
+  { id: 43, name: "Homemade Marinara", category: "vegetarian", tags: ["comfort"], prepTime: 30, servings: 4,
+    ingredients: [q(1,"can (28 oz)","San Marzano tomatoes"), q(4,"cloves","garlic"), q(1,"medium","onion"), q(6,"leaves","fresh basil"), q(2,"tbsp","olive oil"), q(1,"tsp","sugar"), q(0.5,"tsp","salt"), q(0.25,"tsp","red pepper flakes"), q(12,"oz","spaghetti")] },
+  { id: 44, name: "Penne alla Vodka with Beans", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 30, servings: 2, link: "https://drive.google.com/file/d/1rKdjftMPkzHdzJytulFD2_Lq_jvw5YKe/view?usp=sharing",
+    ingredients: [q(8,"oz","penne pasta"), q(2,"tbsp","olive oil"), q(3,"cloves","garlic"), q(0.25,"tsp","red pepper flakes"), q(2,"tbsp","tomato paste"), q(2,"tbsp","vodka"), q(0.33,"cup","heavy cream"), q(1,"can (15 oz)","white beans (cannellini)"), q(2,"cups","kale or Swiss chard"), q(0.25,"cup","grated parmesan"), q("","","salt and pepper")] },
+  { id: 45, name: "Spinach Artichoke Lasagna", category: "vegetarian", tags: ["comfort", "protein"], prepTime: 60, servings: 4, link: "https://drive.google.com/file/d/1Ro9WMPs1hu9aNjujhgRlxReAKOeHB4X_/view?usp=sharing",
+    ingredients: [q(9,"sheets","lasagna noodles"), q(10,"oz","frozen spinach, thawed"), q(1,"can (14 oz)","artichoke hearts, drained"), q(15,"oz","ricotta cheese"), q(2,"cups","shredded mozzarella"), q(0.5,"cup","grated parmesan"), q(3,"cloves","garlic"), q(4,"oz","cream cheese"), q(1,"large","egg"), q(1,"tbsp","olive oil"), q(0.25,"tsp","nutmeg"), q("","","salt and pepper")] },
+  { id: 46, name: "Apple Spice Cake", category: "vegetarian", tags: ["baking"], prepTime: 50, servings: 8,
+    ingredients: [q(3,"medium","apples, peeled & diced"), q(2,"cups","flour"), q(1,"cup","sugar"), q(2,"large","eggs"), q(0.5,"cup","softened butter"), q(1.5,"tsp","cinnamon"), q(0.5,"tsp","nutmeg"), q(1.5,"tsp","baking powder"), q(1,"tsp","vanilla extract"), q("","","cream cheese frosting")] },
+  { id: 47, name: "Lentil Squash Pie", category: "vegetarian", tags: ["protein", "comfort"], prepTime: 50, servings: 4,
+    ingredients: [q(1,"cup","green or brown lentils"), q(2,"cups","butternut squash, cubed"), q(1,"","pie crust"), q(1,"medium","onion"), q(2,"cloves","garlic"), q(1,"tsp","cumin"), q(0.5,"tsp","coriander"), q(0.25,"cup","crumbled feta cheese"), q(2,"cups","fresh spinach"), q(1,"large","egg")] },
+  { id: 48, name: "Turkey Curry", category: "meat", tags: ["protein", "bold"], prepTime: 35, servings: 2,
+    ingredients: [q(12,"oz","turkey breast, cubed"), q(2,"tbsp","curry paste"), q(1,"can (13.5 oz)","coconut milk"), q(2,"medium","potatoes, cubed"), q(0.5,"medium","onion"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(1,"cup","rice"), q(2,"tbsp","fresh cilantro"), q(0.5,"","lime")] },
+];
+
+const NEW_RECIPES = [
+  { id: 100, name: "Miso Glazed Salmon", category: "fish", tags: ["protein", "omega-3", "quick"], prepTime: 20, servings: 2, isNew: true,
+    ingredients: [q(2,"fillets (6 oz each)","salmon"), q(2,"tbsp","white miso paste"), q(1,"tbsp","mirin"), q(1,"tbsp","soy sauce"), q(1,"tsp","brown sugar"), q(1,"tsp","fresh ginger, minced"), q(1,"cup","frozen edamame"), q(1,"cup","rice"), q(2,"","scallions"), q(1,"tbsp","sesame seeds")],
+    description: "High protein, rich in omega-3s. Great for marathon recovery." },
+  { id: 101, name: "Lentil & Sweet Potato Power Bowl", category: "vegetarian", tags: ["protein", "healthy", "meal-prep"], prepTime: 35, servings: 2, isNew: true,
+    ingredients: [q(1,"cup","green lentils"), q(2,"medium","sweet potatoes, cubed"), q(3,"cups","kale, chopped"), q(2,"tbsp","tahini"), q(1,"","lemon"), q(2,"cloves","garlic"), q(1,"tsp","cumin"), q(1,"","avocado"), q(2,"tbsp","pumpkin seeds"), q(1,"cup","quinoa")],
+    description: "30g protein per serving. Excellent pre-marathon fuel." },
+  { id: 102, name: "Greek Stuffed Peppers", category: "vegetarian", tags: ["protein", "healthy", "Mediterranean"], prepTime: 40, servings: 2, isNew: true,
+    ingredients: [q(4,"large","bell peppers"), q(1,"cup","quinoa"), q(1,"can (15 oz)","chickpeas"), q(0.25,"cup","crumbled feta cheese"), q(0.33,"cup","sun-dried tomatoes"), q(0.25,"cup","kalamata olives"), q(2,"cups","fresh spinach"), q(0.5,"","lemon"), q(1,"tsp","dried oregano"), q(2,"cloves","garlic")],
+    description: "Mediterranean-style with 25g protein. Anti-inflammatory benefits." },
+  { id: 103, name: "Teriyaki Tofu Steaks", category: "vegetarian", tags: ["protein", "bold", "quick"], prepTime: 20, servings: 2, isNew: true,
+    ingredients: [q(14,"oz","extra-firm tofu"), q(0.33,"cup","teriyaki sauce"), q(2,"cups","broccoli florets"), q(1,"cup","frozen edamame"), q(1,"cup","brown rice"), q(1,"tsp","sesame oil"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(2,"","scallions"), q(1,"tbsp","sesame seeds")],
+    description: "28g protein per serving. Pairs with creatine supplementation." },
+  { id: 104, name: "Mediterranean Baked Cod", category: "fish", tags: ["protein", "omega-3", "healthy"], prepTime: 25, servings: 2, isNew: true,
+    ingredients: [q(2,"fillets (6 oz each)","cod"), q(1,"cup","cherry tomatoes, halved"), q(0.25,"cup","kalamata olives"), q(1,"tbsp","capers"), q(1,"","lemon"), q(2,"cloves","garlic"), q(2,"tbsp","olive oil"), q(2,"oz","crumbled feta cheese"), q(1,"cup","orzo pasta"), q(4,"leaves","fresh basil")],
+    description: "Light and protein-rich. Heart-healthy Mediterranean flavors." },
+  { id: 105, name: "Black Bean & Quinoa Tacos", category: "vegetarian", tags: ["protein", "quick", "fun"], prepTime: 20, servings: 2, isNew: true,
+    ingredients: [q(1,"can (15 oz)","black beans"), q(0.5,"cup","quinoa"), q(6,"small","corn tortillas"), q(1,"","avocado"), q(0.25,"cup","pickled onions"), q(2,"tbsp","fresh cilantro"), q(1,"","lime"), q(1,"","chipotle pepper in adobo"), q(1,"cup","shredded cabbage"), q(0.25,"cup","Greek yogurt")],
+    description: "Complete protein from beans + quinoa. Great recovery meal." },
+  { id: 106, name: "Roasted Cauliflower & Chickpea Curry", category: "vegetarian", tags: ["protein", "bold", "healthy"], prepTime: 35, servings: 2, isNew: true,
+    ingredients: [q(0.5,"head","cauliflower, cut into florets"), q(1,"can (15 oz)","chickpeas"), q(1,"can (13.5 oz)","coconut milk"), q(2,"tbsp","curry paste"), q(2,"cups","fresh spinach"), q(0.5,"medium","onion"), q(2,"cloves","garlic"), q(1,"tsp","fresh ginger, minced"), q(1,"cup","brown rice"), q(2,"tbsp","fresh cilantro")],
+    description: "Anti-inflammatory spices. Supports muscle recovery." },
+  { id: 107, name: "Sesame Crusted Ahi Tuna", category: "fish", tags: ["protein", "omega-3", "quick"], prepTime: 15, servings: 2, isNew: true,
+    ingredients: [q(2,"steaks (6 oz each)","ahi tuna"), q(0.25,"cup","sesame seeds"), q(2,"tbsp","soy sauce"), q(1,"tsp","wasabi paste"), q(1,"tbsp","pickled ginger"), q(1,"","avocado"), q(1,"","cucumber, sliced"), q(1,"cup","rice"), q(1,"tbsp","rice vinegar"), q(1,"sheet","nori, sliced")],
+    description: "40g+ protein per serving. Exceptional omega-3 content." },
+  { id: 108, name: "Mushroom & White Bean Risotto", category: "vegetarian", tags: ["protein", "comfort"], prepTime: 40, servings: 2, isNew: true,
+    ingredients: [q(1,"cup","arborio rice"), q(8,"oz","mixed mushrooms, sliced"), q(1,"can (15 oz)","white beans"), q(4,"cups","vegetable broth"), q(0.25,"cup","grated parmesan"), q(0.25,"cup","white wine"), q(2,"","shallots, minced"), q(2,"cloves","garlic"), q(2,"sprigs","fresh thyme"), q(1,"tbsp","butter")],
+    description: "Hearty and warming. White beans add 15g extra protein." },
+  { id: 109, name: "Harissa Roasted Vegetables with Couscous", category: "vegetarian", tags: ["bold", "healthy"], prepTime: 35, servings: 2, isNew: true,
+    ingredients: [q(2,"tbsp","harissa paste"), q(1,"medium","zucchini, cubed"), q(1,"small","eggplant, cubed"), q(1,"can (15 oz)","chickpeas"), q(1,"cup","couscous"), q(0.25,"cup","crumbled feta cheese"), q(2,"tbsp","fresh mint"), q(0.5,"","lemon"), q(2,"tbsp","olive oil"), q(2,"tbsp","pine nuts, toasted")],
+    description: "North African inspired. Rich in antioxidants." },
+  { id: 110, name: "Herb-Crusted Trout with Lentils", category: "fish", tags: ["protein", "omega-3", "healthy"], prepTime: 30, servings: 2, isNew: true,
+    ingredients: [q(2,"fillets (6 oz each)","trout"), q(1,"cup","green lentils"), q(2,"tbsp","mixed fresh herbs"), q(1,"tbsp","dijon mustard"), q(1,"","lemon"), q(2,"","shallots, sliced"), q(2,"tbsp","olive oil"), q(2,"cups","arugula"), q(1,"cup","cherry tomatoes, halved"), q(2,"cloves","garlic")],
+    description: "Omega-3 rich fish + high-protein lentils. Marathon fuel." },
+];
+
+const ALL_RECIPES = [...FAMILY_RECIPES, ...NEW_RECIPES];
+
+// Helper: get display string for an ingredient
+function ingName(ing) { return typeof ing === 'string' ? ing : ing.name; }
+function ingDisplay(ing) {
+  if (typeof ing === 'string') return ing;
+  const parts = [];
+  if (ing.qty !== '' && ing.qty !== undefined && ing.qty !== 0) parts.push(ing.qty);
+  if (ing.unit) parts.push(ing.unit);
+  parts.push(ing.name);
+  return parts.join(' ');
+}
+
+const SEASONAL_PRODUCE = {
+  0: { name: "January", produce: ["Citrus fruits", "Kale", "Leeks", "Sweet potatoes", "Winter squash", "Cabbage", "Turnips", "Brussels sprouts"] },
+  1: { name: "February", produce: ["Citrus fruits", "Avocados", "Broccoli", "Cauliflower", "Kale", "Sweet potatoes", "Turnips", "Beets"] },
+  2: { name: "March", produce: ["Artichokes", "Asparagus", "Broccoli", "Mushrooms", "Peas", "Radishes", "Spinach", "Strawberries"] },
+  3: { name: "April", produce: ["Asparagus", "Peas", "Radishes", "Rhubarb", "Spinach", "Strawberries", "Spring onions", "Artichokes"] },
+  4: { name: "May", produce: ["Asparagus", "Cherries", "Strawberries", "Zucchini", "Snap peas", "Lettuce", "Herbs", "Green beans"] },
+  5: { name: "June", produce: ["Berries", "Corn", "Cucumbers", "Peaches", "Tomatoes", "Zucchini", "Bell peppers", "Green beans"] },
+  6: { name: "July", produce: ["Tomatoes", "Corn", "Berries", "Peaches", "Eggplant", "Cucumbers", "Watermelon", "Bell peppers"] },
+  7: { name: "August", produce: ["Tomatoes", "Corn", "Peaches", "Eggplant", "Figs", "Melons", "Peppers", "Summer squash"] },
+  8: { name: "September", produce: ["Apples", "Grapes", "Pears", "Butternut squash", "Eggplant", "Figs", "Sweet potatoes", "Kale"] },
+  9: { name: "October", produce: ["Apples", "Pumpkin", "Butternut squash", "Cranberries", "Pears", "Sweet potatoes", "Brussels sprouts", "Cauliflower"] },
+  10: { name: "November", produce: ["Cranberries", "Pumpkin", "Sweet potatoes", "Winter squash", "Pears", "Kale", "Brussels sprouts", "Turnips"] },
+  11: { name: "December", produce: ["Citrus fruits", "Pomegranates", "Sweet potatoes", "Winter squash", "Kale", "Pears", "Cranberries", "Chestnuts"] },
+};
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// ============================================================
+//  APP STATE
+// ============================================================
+let state = {
+  activeTab: 'planner',
+  currentMonth: new Date().getMonth(),
+  weekPlan: DAYS.reduce((acc, day) => { acc[day] = { dinner: null }; return acc; }, {}),
+  recentMeals: [],
+  shoppingChecked: {},
+  modalOpen: false,
+  modalDay: null,
+  modalSlot: null,
+  searchTerm: '',
+  filterCategory: 'all',
+  preferences: {
+    fishPerWeek: 2,
+    prioritizeProtein: true,
+    avoidRecent: true,
+    servingsForTwo: true,
+  }
+};
+
+// ============================================================
+//  HELPER FUNCTIONS
+// ============================================================
+function getSeasonalProduce() {
+  return SEASONAL_PRODUCE[state.currentMonth];
+}
+
+function getFilteredRecipes() {
+  let recipes = ALL_RECIPES;
+  if (state.filterCategory !== 'all') {
+    if (state.filterCategory === 'new') {
+      recipes = recipes.filter(r => r.isNew);
+    } else if (state.filterCategory === 'protein') {
+      recipes = recipes.filter(r => r.tags.includes('protein'));
+    } else {
+      recipes = recipes.filter(r => r.category === state.filterCategory);
+    }
+  }
+  if (state.searchTerm) {
+    const term = state.searchTerm.toLowerCase();
+    recipes = recipes.filter(r => r.name.toLowerCase().includes(term) || r.ingredients.some(i => ingName(i).toLowerCase().includes(term)));
+  }
+  recipes.sort((a, b) => {
+    if (a.isNew && !b.isNew) return 1;
+    if (!a.isNew && b.isNew) return -1;
+    return 0;
+  });
+  return recipes;
+}
+
+function getWeekStats() {
+  const meals = Object.values(state.weekPlan).map(d => d.dinner).filter(Boolean);
+  const fishCount = meals.filter(m => m.category === 'fish').length;
+  const vegCount = meals.filter(m => m.category === 'vegetarian').length;
+  const proteinMeals = meals.filter(m => m.tags.includes('protein')).length;
+  const newRecipes = meals.filter(m => m.isNew).length;
+  return { total: meals.length, fishCount, vegCount, proteinMeals, newRecipes };
+}
+
+// ============================================================
+//  SMART SHOPPING LIST with quantity aggregation
+// ============================================================
+function normalizeIngName(name) {
+  // Strip prep instructions for grouping: "onion, diced" → "onion"
+  return name.replace(/,\s*(diced|sliced|chopped|cubed|minced|halved|peeled|thawed|drained|toasted|juiced|shredded|crumbled|grated|cut into florets|peeled & diced).*$/i, '')
+             .replace(/\s*(fresh|frozen)\s*/gi, '')
+             .trim().toLowerCase();
+}
+
+function generateShoppingList() {
+  const meals = Object.values(state.weekPlan).map(d => d.dinner).filter(Boolean);
+  const ingredientMap = {};
+
+  meals.forEach(meal => {
+    meal.ingredients.forEach(ing => {
+      const name = ingName(ing);
+      const key = normalizeIngName(name);
+      if (!ingredientMap[key]) {
+        ingredientMap[key] = { displayName: name, entries: [], meals: [] };
+      }
+      ingredientMap[key].entries.push(typeof ing === 'string' ? { qty: '', unit: '', name: ing } : ing);
+      if (!ingredientMap[key].meals.includes(meal.name)) {
+        ingredientMap[key].meals.push(meal.name);
+      }
+    });
+  });
+
+  // Aggregate quantities into a display string
+  Object.values(ingredientMap).forEach(item => {
+    const entries = item.entries;
+    if (entries.length === 1) {
+      item.qtyDisplay = ingDisplay(entries[0]);
+    } else {
+      // Try to sum entries with matching units
+      const byUnit = {};
+      let hasUnmatched = false;
+      entries.forEach(e => {
+        const u = (e.unit || '').toLowerCase().trim();
+        const numQty = parseFloat(e.qty);
+        if (!isNaN(numQty) && u) {
+          if (!byUnit[u]) byUnit[u] = { total: 0, unit: e.unit };
+          byUnit[u].total += numQty;
+        } else if (!isNaN(numQty) && !u) {
+          if (!byUnit['_count']) byUnit['_count'] = { total: 0, unit: '' };
+          byUnit['_count'].total += numQty;
+        } else {
+          hasUnmatched = true;
+        }
+      });
+      const parts = [];
+      Object.values(byUnit).forEach(v => {
+        // Pretty-print fractions
+        const n = v.total;
+        const display = n === Math.floor(n) ? n.toString() : (Math.round(n * 100) / 100).toString();
+        parts.push(v.unit ? `${display} ${v.unit}` : display);
+      });
+      if (parts.length > 0) {
+        item.qtyDisplay = parts.join(' + ') + ' ' + item.displayName;
+      } else {
+        item.qtyDisplay = item.displayName + ` (x${entries.length})`;
+      }
+      if (hasUnmatched && parts.length > 0) {
+        item.qtyDisplay += ' + more';
+      }
+    }
+  });
+
+  // Categorize
+  const categories = {
+    'Produce': [], 'Proteins': [], 'Dairy & Eggs': [], 'Grains & Pasta': [],
+    'Canned & Jarred': [], 'Spices & Seasonings': [], 'Other': []
+  };
+  const produceWords = ['tomato', 'onion', 'garlic', 'pepper', 'broccoli', 'spinach', 'kale', 'basil', 'cilantro', 'lime', 'lemon', 'avocado', 'mushroom', 'zucchini', 'eggplant', 'squash', 'potato', 'sweet potato', 'carrot', 'celery', 'cabbage', 'lettuce', 'cucumber', 'corn', 'peas', 'snap peas', 'scallion', 'ginger', 'arugula', 'bean sprout', 'plantain', 'shallot', 'artichoke', 'cauliflower', 'broccolini', 'cherry tomato', 'herbs', 'mint', 'thyme', 'rosemary', 'sage', 'radish', 'rhubarb', 'fig', 'berries', 'apple', 'strawberr', 'peach', 'pear', 'edamame', 'green bean'];
+  const proteinWords = ['tofu', 'tempeh', 'chicken', 'salmon', 'fish', 'tilapia', 'beef', 'turkey', 'shrimp', 'ham', 'tuna', 'trout', 'cod', 'veggie burger'];
+  const dairyWords = ['cheese', 'cream', 'butter', 'egg', 'milk', 'yogurt', 'ricotta', 'mozzarella', 'parmesan', 'feta', 'gorgonzola', 'gruyere', 'sour cream'];
+  const grainWords = ['rice', 'pasta', 'noodle', 'bread', 'tortilla', 'bun', 'flour', 'couscous', 'farro', 'quinoa', 'orzo', 'linguine', 'penne', 'spaghetti', 'lasagna', 'macaroni', 'fusilli', 'bowtie', 'pizza dough', 'naan', 'arborio', 'pie crust'];
+  const cannedWords = ['black bean', 'white bean', 'chickpea', 'lentil', 'diced tomato', 'crushed tomato', 'tomato sauce', 'tomato paste', 'san marzano', 'broth', 'coconut milk', 'peanut butter', 'salsa', 'olive', 'caper', 'sun-dried', 'pumpkin puree', 'artichoke heart'];
+  const spiceWords = ['seasoning', 'cumin', 'paprika', 'cinnamon', 'nutmeg', 'chili powder', 'curry', 'spice', 'allspice', 'oregano', 'italian', 'salt', 'pepper', 'red pepper', 'soy sauce', 'fish sauce', 'sesame oil', 'olive oil', 'vinegar', 'mustard', 'miso', 'mirin', 'teriyaki', 'harissa', 'gochujang', 'wasabi', 'tamarind', 'sriracha', 'worcestershire', 'vanilla', 'sugar', 'brown sugar', 'maple syrup', 'baking', 'cornstarch', 'vodka', 'tahini', 'tonkatsu', 'bbq sauce', 'sweet chili', 'chipotle', 'pesto'];
+
+  Object.entries(ingredientMap).forEach(([key, item]) => {
+    const lower = key;
+    if (cannedWords.some(w => lower.includes(w))) categories['Canned & Jarred'].push(item);
+    else if (proteinWords.some(w => lower.includes(w))) categories['Proteins'].push(item);
+    else if (dairyWords.some(w => lower.includes(w))) categories['Dairy & Eggs'].push(item);
+    else if (grainWords.some(w => lower.includes(w))) categories['Grains & Pasta'].push(item);
+    else if (produceWords.some(w => lower.includes(w))) categories['Produce'].push(item);
+    else if (spiceWords.some(w => lower.includes(w))) categories['Spices & Seasonings'].push(item);
+    else categories['Other'].push(item);
+  });
+
+  return categories;
+}
+
+function autoFillWeek() {
+  const available = [...ALL_RECIPES];
+  const recentNames = state.recentMeals.map(m => m.name);
+  let pool = state.preferences.avoidRecent ? available.filter(r => !recentNames.includes(r.name)) : [...available];
+
+  let fishCount = 0;
+  const maxFish = state.preferences.fishPerWeek;
+  const plan = {};
+
+  const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+
+  const fishRecipes = shuffle(pool.filter(r => r.category === 'fish'));
+  const vegRecipes = shuffle(pool.filter(r => r.category === 'vegetarian'));
+  const proteinVeg = vegRecipes.filter(r => r.tags.includes('protein'));
+  const otherVeg = vegRecipes.filter(r => !r.tags.includes('protein'));
+
+  const vegPool = state.preferences.prioritizeProtein ? [...proteinVeg, ...otherVeg] : shuffle(vegRecipes);
+
+  let vegIdx = 0, fishIdx = 0;
+  const usedIds = new Set();
+
+  DAYS.forEach(day => {
+    let recipe = null;
+    if (fishCount < maxFish && fishIdx < fishRecipes.length && (day === 'Tuesday' || day === 'Friday')) {
+      recipe = fishRecipes[fishIdx++];
+      fishCount++;
+    } else {
+      while (vegIdx < vegPool.length && usedIds.has(vegPool[vegIdx].id)) vegIdx++;
+      if (vegIdx < vegPool.length) recipe = vegPool[vegIdx++];
+    }
+    if (recipe) usedIds.add(recipe.id);
+    plan[day] = { dinner: recipe };
+  });
+
+  state.weekPlan = plan;
+  render();
+}
+
+function clearWeek() {
+  state.weekPlan = DAYS.reduce((acc, day) => { acc[day] = { dinner: null }; return acc; }, {});
+  render();
+}
+
+function saveToRecent() {
+  const meals = Object.values(state.weekPlan).map(d => d.dinner).filter(Boolean);
+  state.recentMeals = [...meals, ...state.recentMeals].slice(0, 14);
+  render();
+}
+
+function assignMeal(day, slot, recipe) {
+  state.weekPlan[day][slot] = recipe;
+  state.modalOpen = false;
+  render();
+}
+
+function removeMeal(day, slot) {
+  state.weekPlan[day][slot] = null;
+  render();
+}
+
+function openPicker(day, slot) {
+  state.modalOpen = true;
+  state.modalDay = day;
+  state.modalSlot = slot;
+  state.searchTerm = '';
+  state.filterCategory = 'all';
+  render();
+}
+
+function closePicker() {
+  state.modalOpen = false;
+  render();
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function render() {
+  const app = document.getElementById('app');
+  const seasonal = getSeasonalProduce();
+  const stats = getWeekStats();
+
+  app.innerHTML = `
+    <div class="app-header">
+      <div class="header-row">
+        <div>
+          <h1>\u{1F957} Weekly Meal Planner</h1>
+          <p>Healthy dinners for two &mdash; vegetarian-focused with fish 1&ndash;2x per week</p>
+        </div>
+        <div class="month-selector">
+          <label style="font-size:13px;opacity:0.9">Season:</label>
+          <select onchange="state.currentMonth=parseInt(this.value);render()">
+            ${Object.entries(SEASONAL_PRODUCE).map(([m, info]) =>
+              `<option value="${m}" ${parseInt(m)===state.currentMonth?'selected':''}>${info.name}</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="tabs">
+        <button class="tab ${state.activeTab==='planner'?'active':''}" onclick="state.activeTab='planner';render()">\u{1F4C5} Meal Planner</button>
+        <button class="tab ${state.activeTab==='shopping'?'active':''}" onclick="state.activeTab='shopping';render()">\u{1F6D2} Shopping List</button>
+        <button class="tab ${state.activeTab==='recipes'?'active':''}" onclick="state.activeTab='recipes';render()">\u{1F4D6} All Recipes</button>
+      </div>
+
+      ${state.activeTab === 'planner' ? renderPlanner(seasonal, stats) : ''}
+      ${state.activeTab === 'shopping' ? renderShopping() : ''}
+      ${state.activeTab === 'recipes' ? renderRecipes() : ''}
+    </div>
+
+    ${state.modalOpen ? renderModal() : ''}
+  `;
+}
+
+function renderPlanner(seasonal, stats) {
+  return `
+    <div class="seasonal-banner">
+      <h3>\u{1F343} In Season for ${seasonal.name}</h3>
+      <div class="seasonal-produce">
+        ${seasonal.produce.map(p => `<span class="produce-chip">${p}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="nutrition-bar">
+      <div style="flex:1">
+        <strong>\u{1F3C3} Marathon Runner's Week</strong>
+        <span style="font-size:12px;color:var(--slate-500);margin-left:8px;">Protein-focused, anti-inflammatory</span>
+      </div>
+      <div class="nutrition-stat"><div class="num">${stats.total}</div><div class="label">Meals Planned</div></div>
+      <div class="nutrition-stat"><div class="num">${stats.fishCount}</div><div class="label">Fish Meals</div></div>
+      <div class="nutrition-stat"><div class="num">${stats.vegCount}</div><div class="label">Vegetarian</div></div>
+      <div class="nutrition-stat"><div class="num">${stats.proteinMeals}</div><div class="label">High Protein</div></div>
+      <div class="nutrition-stat"><div class="num">${stats.newRecipes}</div><div class="label">New Recipes</div></div>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn btn-primary" onclick="autoFillWeek()">\u{2728} Auto-Fill Week</button>
+      <button class="btn btn-secondary" onclick="saveToRecent()">\u{1F4BE} Save as Recent</button>
+      <button class="btn btn-danger" onclick="clearWeek()">\u{1F5D1} Clear All</button>
+      <button class="btn btn-secondary print-btn no-print" onclick="window.print()">\u{1F5A8} Print Menu</button>
+    </div>
+
+    <div class="main-layout">
+      <div class="main-content">
+        <div class="week-grid">
+          ${DAYS.map(day => {
+            const meal = state.weekPlan[day]?.dinner;
+            return `
+              <div class="day-card">
+                <div class="day-card-header">${day}</div>
+                <div class="day-card-body">
+                  <div class="meal-slot ${meal?'filled':''}" onclick="${meal?'':`openPicker('${day}','dinner')`}">
+                    <div class="meal-slot-label">Dinner</div>
+                    ${meal ? `
+                      <button class="remove-meal" onclick="event.stopPropagation();removeMeal('${day}','dinner')">&times;</button>
+                      <div class="meal-slot-name">${meal.name}</div>
+                      <span class="meal-slot-tag ${meal.category==='fish'?'tag-fish':'tag-vegetarian'}">${meal.category}</span>
+                      ${meal.tags.includes('protein') ? '<span class="meal-slot-tag tag-protein">protein</span>' : ''}
+                      ${meal.isNew ? '<span class="meal-slot-tag tag-new">new!</span>' : ''}
+                      <div style="font-size:11px;color:var(--slate-400);margin-top:4px">${meal.prepTime} min</div>
+                    ` : `<div style="color:var(--slate-400);font-size:12px;text-align:center;padding:8px 0">+ Add meal</div>`}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="prefs-panel">
+          <h4>\u{2699}\u{FE0F} Preferences</h4>
+          <div class="pref-row">
+            <span class="pref-label">Fish meals/week</span>
+            <div class="pref-control">
+              <select onchange="state.preferences.fishPerWeek=parseInt(this.value)">
+                <option value="1" ${state.preferences.fishPerWeek===1?'selected':''}>1</option>
+                <option value="2" ${state.preferences.fishPerWeek===2?'selected':''}>2</option>
+                <option value="3" ${state.preferences.fishPerWeek===3?'selected':''}>3</option>
+              </select>
+            </div>
+          </div>
+          <div class="pref-row">
+            <span class="pref-label">Prioritize protein</span>
+            <button class="toggle ${state.preferences.prioritizeProtein?'on':''}" onclick="state.preferences.prioritizeProtein=!state.preferences.prioritizeProtein;render()"></button>
+          </div>
+          <div class="pref-row">
+            <span class="pref-label">Avoid recent meals</span>
+            <button class="toggle ${state.preferences.avoidRecent?'on':''}" onclick="state.preferences.avoidRecent=!state.preferences.avoidRecent;render()"></button>
+          </div>
+        </div>
+
+        <div class="recent-meals">
+          <h4>\u{1F553} Recent Meals</h4>
+          ${state.recentMeals.length === 0 ? '<div class="recent-item" style="font-style:italic">No recent meals saved yet</div>' :
+            state.recentMeals.slice(0, 10).map(m => `<div class="recent-item">\u{2022} ${m.name}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderShopping() {
+  const categories = generateShoppingList();
+  const hasItems = Object.values(categories).some(items => items.length > 0);
+  const categoryIcons = { 'Produce': '\u{1F966}', 'Proteins': '\u{1F356}', 'Dairy & Eggs': '\u{1F9C0}', 'Grains & Pasta': '\u{1F35D}', 'Canned & Jarred': '\u{1F96B}', 'Spices & Seasonings': '\u{1F9C2}', 'Other': '\u{1F6D2}' };
+
+  if (!hasItems) {
+    return `<div class="empty-state"><div class="icon">\u{1F6D2}</div><h3>No meals planned yet</h3><p>Add meals to your weekly plan to generate a shopping list</p></div>`;
+  }
+
+  return `
+    <div class="actions-bar">
+      <button class="btn btn-secondary" onclick="state.shoppingChecked={};render()">\u{21BA} Uncheck All</button>
+      <button class="btn btn-secondary print-btn" onclick="window.print()">\u{1F5A8} Print List</button>
+    </div>
+    <div class="shopping-section">
+      ${Object.entries(categories).filter(([_, items]) => items.length > 0).map(([cat, items]) => `
+        <div class="shopping-category">
+          <h4>${categoryIcons[cat] || ''} ${cat}</h4>
+          ${items.sort((a,b) => a.displayName.localeCompare(b.displayName)).map(item => {
+            const key = normalizeIngName(item.displayName);
+            const checked = state.shoppingChecked[key];
+            const safeKey = key.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const safeId = 'si-' + key.replace(/[^a-z0-9]/g, '');
+            return `
+              <div class="shopping-item ${checked?'checked':''}">
+                <input type="checkbox" ${checked?'checked':''} onchange="state.shoppingChecked['${safeKey}']=this.checked;render()" id="${safeId}">
+                <label for="${safeId}">
+                  ${item.qtyDisplay}
+                  ${item.meals.length > 1 ? `<span class="from-meals">for: ${item.meals.join(', ')}</span>` : ''}
+                </label>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderRecipes() {
+  return `
+    <div style="margin-bottom:16px">
+      <input class="search-input" type="text" placeholder="Search recipes by name or ingredient..." value="${state.searchTerm}" oninput="state.searchTerm=this.value;render()" style="max-width:500px">
+    </div>
+    <div class="modal-filters" style="margin-bottom:20px">
+      ${[['all','All'], ['vegetarian','Vegetarian'], ['fish','Fish'], ['meat','Meat'], ['protein','High Protein'], ['new','New Recipes']].map(([val, label]) =>
+        `<button class="filter-btn ${state.filterCategory===val?'active':''}" onclick="state.filterCategory='${val}';render()">${label}</button>`
+      ).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;">
+      ${getFilteredRecipes().map(r => `
+        <div style="background:white;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;">
+          <div style="font-weight:600;font-size:15px;margin-bottom:4px;">${r.name} ${r.isNew?'<span class="meal-slot-tag tag-new">new!</span>':''}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
+            <span class="meal-slot-tag ${r.category==='fish'?'tag-fish':'tag-vegetarian'}">${r.category}</span>
+            ${r.tags.map(t => `<span class="meal-slot-tag" style="background:var(--slate-100);color:var(--slate-600)">${t}</span>`).join('')}
+          </div>
+          ${r.description ? `<div style="font-size:12px;color:var(--slate-500);margin-bottom:6px;">${r.description}</div>` : ''}
+          <div style="font-size:12px;color:var(--slate-500);">\u{23F1} ${r.prepTime} min &bull; Serves ${r.servings}</div>
+          <div style="font-size:12px;color:var(--slate-400);margin-top:6px;">${r.ingredients.map(i => ingDisplay(i)).join(', ')}</div>
+          ${r.link ? `<a href="${r.link}" target="_blank" style="font-size:12px;color:var(--blue-600);text-decoration:none;display:inline-block;margin-top:4px;">View recipe \u{2192}</a>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderModal() {
+  const recipes = getFilteredRecipes();
+  return `
+    <div class="modal-overlay" onclick="closePicker()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header" style="position:relative;">
+          <h3>Choose a meal for ${state.modalDay}</h3>
+          <button class="modal-close" onclick="closePicker()">&times;</button>
+          <div class="modal-filters">
+            ${[['all','All'], ['vegetarian','Vegetarian'], ['fish','Fish'], ['meat','Meat'], ['protein','High Protein'], ['new','New Recipes']].map(([val, label]) =>
+              `<button class="filter-btn ${state.filterCategory===val?'active':''}" onclick="state.filterCategory='${val}';render()">${label}</button>`
+            ).join('')}
+          </div>
+          <input class="search-input" type="text" placeholder="Search recipes..." value="${state.searchTerm}" oninput="state.searchTerm=this.value;render()" autofocus>
+        </div>
+        <div class="modal-body">
+          ${recipes.map(r => `
+            <div class="recipe-option" onclick="assignMeal('${state.modalDay}','${state.modalSlot}',ALL_RECIPES.find(x=>x.id===${r.id}))">
+              <div class="recipe-option-name">${r.name} ${r.isNew ? '<span class="meal-slot-tag tag-new" style="font-size:10px">new!</span>' : ''}</div>
+              <div class="recipe-option-meta">${r.prepTime} min &bull; ${r.servings} servings ${r.description ? '&bull; ' + r.description : ''}</div>
+              <div class="recipe-option-tags">
+                <span class="meal-slot-tag ${r.category==='fish'?'tag-fish':'tag-vegetarian'}">${r.category}</span>
+                ${r.tags.map(t => `<span class="meal-slot-tag" style="background:var(--slate-100);color:var(--slate-600)">${t}</span>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
